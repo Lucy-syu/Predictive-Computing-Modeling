@@ -1,0 +1,25 @@
+project:
+  type: book
+
+book:
+  title: "Modelización de Computación Predictiva"
+  author: "Norah Jones"
+  date: "3/6/2026"
+  chapters:
+    - index.qmd
+    - r_intro.qmd
+    - big_equations_systems.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    theme:
+      - cosmo
+      - brand
+  pdf:
+    documentclass: scrreprt
+
+
+

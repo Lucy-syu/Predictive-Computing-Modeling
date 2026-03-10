@@ -1,0 +1,107 @@
+# Resolución de sistemas de ecuaciones problemáticos
+
+## El problema de la escala
+
+En el análisis de datos moderno, la modelización
+
+"Gauss, que a nivel teóricopráctico nos proporciona una ventaja increíble
+
+Gauss >>>> Kramer, porque kramer solo sirve para sistemas compatibles determinados, para hacer indeterminados hay que hacer Gauss. Un determinante de una matriz de 25x25, ni en toda la edad del universo lo podríamos hacer. Sin embargo, Gauss convierte el determinante de la matriz en el determinante de una matriz triangular, lo cual es trivial. Pero sistemas REALES, grandes, Gauss ya nos da problemas también.
+
+Un problema real es la predicción del tiempo, en el que se usan derivadas parciales. Esas ecuaciones en derivadas parciales se pueden modelar como resolver sistemas de ecuaciones, y se hacen en puntitos, cada municipio es un puntito, bueno pues para encontrar el tiempo por ejepmlo velocidad del aire, presión atmosférica, etc, son ecuaciones derivables y todas están relacionadas entre ellas, pueden ser miles de millones de incógnitas y sus ecuaciones correspondientes. A nosotros nos da igual la reducción de sistemas de ecuaciones en ecuaciones parciales a sistemas de ecuaciones lineales, eso nos da igual, nos vamos a centrar en esos sistemas pero a gran escala.
+
+La práctica que vamos a hacer al final de este tema es sobre el comportamiento de una barra metá lica a la que se le somete a 100 grados en un extremo y a ??? en el otro extremo, a cual temperatura llega cuando se estabilice. Queremos modelar la distribución de temperatura en toda la barra. Vamos a poner un punto de control por ejemplo cada 0,01. Mi objetivo va  a ser determinar la temperatura "estacionaria" de toda la barra.
+
+Ejemplo de matriz en R:
+
+```{r}
+A <- matrix(
+  c(1, 2, 3,
+    4, 5, 6,
+    1, 2, 4), ncol = 3, byrow = TRUE
+)
+
+b <- matrix(c(
+  0, 0, 1
+), ncol=1)
+
+det(A)
+# Tiene determinante no nulo, luego el sistema es compatible determinado.
+
+# Método básico de R
+solve(A, b)
+
+# Qué pasa si A no es regular o el sistema es SI
+A_singular <- matrix(
+  c(1, 2, 3,
+    4, 5, 6,
+    1, 2, 3),
+  ncol = 3, byrow = TRUE
+)
+det(A_singular)
+# solve(A_singular, b) # No lo puede resolver. Al hacer Gauss la tercera fila se queda a 0. Al finalizar Gauss conseguimos una matriz U que tiene que tener en la diagonal principal números distintos de 0, pero en la tercera fila a la derecha tenemos un 0.
+```
+
+```{r}
+# Descomposición LU
+library(Matrix)
+lu_A <- lu(A)
+matrices_A <- expand(lu_A)
+matrices_A$L %*% matrices_A$U # Como se puede ver, al hacer esto se intercambian dos filas, porque cuando hay que hacer un intercambio de filas lo hace.
+
+# He descubierto que P*A = L*U
+# Construyo el sistema PA = Pb
+nueva_A <- matrices_A$P %*% A
+nueva_b = matrices_A$P %*% b
+
+# 2. Resuelvo L(Ux) = Pb
+# 2.1 Ly = Pb (siendo y = Ux)
+y <- forwardsolve(matrices_A$L, nueva_b)
+
+# 2.2 Ux = y
+x <- backsolve(matrices_A$U, y)
+# Conclusión: una sustitución progresiva y luego una regresiva para solucionar el problema.
+
+# Vamos a intentar hacer la descomposición LU de A_singular:
+lu_A_singular <- lu(A_singular)
+matrices_A_singular <- expand(lu_A_singular)
+# Si hacemos Gauss bien, el determinante de la U y el de la A debe ser el mismo.
+```
+
+## Factorización de Cholesky
+
+```{r}
+# Factorización de Cholesky
+A <- matrix(c(4, 2, -2, 2, 10, 2, -2, 2, 5), nrow = 3, byrow = TRUE)
+b <- c(6, 15, 12)
+
+# 1. Calcular la descomposición
+R <- chol(A) # R es triangular SUPERIOR
+print(R)
+
+# Primero hay que resolver R^T y = b
+y <- forwardsolve(t(R), b)
+
+# Después resolvemos Rx = y
+x <- backsolve(R, y)
+
+# ¿Cómo hacer la factorización QR en R?
+# Ussamos la factorización QR para resolver un sistema
+A <- matrix(
+  c(1, 2, 3,
+    4, 5, 6,
+    1, 2, 4),
+  ncol = 3, byrow = TRUE
+)
+
+b <- matrix(c(
+  0, 0, 1
+), ncol = 1)
+
+qr.solve(A, b)
+
+#qr.solve(A_singular, b)
+```
+
+La [factorización QR](https://en.wikipedia.org/wiki/QR_decomposition) es ...
+
